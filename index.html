@@ -1,0 +1,550 @@
+<!DOCTYPE html>
+<html lang="zh-TW" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NEXUS | 複合式餐酒俱樂部</title>
+    
+    <!-- Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;600;700&family=Syncopate:wght@400;700&family=Noto+Sans+TC:wght@300;400;700;900&display=swap" rel="stylesheet">
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- GSAP, ScrollTrigger, Anime.js, Iconify -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/ScrollTrigger.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/animejs/3.2.1/anime.min.js"></script>
+    <script src="https://code.iconify.design/iconify-icon/1.0.7/iconify-icon.min.js"></script>
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans:['Space Grotesk', 'Noto Sans TC', 'sans-serif'],
+                        sync:['Syncopate', 'sans-serif'],
+                    },
+                    colors: {
+                        brand: {
+                            dark: '#050505',
+                            neon: '#B026FF',
+                            cyan: '#00F0FF',
+                            glass: 'rgba(255, 255, 255, 0.03)',
+                            glassBorder: 'rgba(255, 255, 255, 0.08)',
+                        }
+                    },
+                    animation: {
+                        'sonar': 'sonar 2s cubic-bezier(0, 0, 0.2, 1) infinite',
+                        'marquee': 'marquee 25s linear infinite',
+                    },
+                    keyframes: {
+                        sonar: {
+                            '0%': { transform: 'scale(1)', opacity: '0.8' },
+                            '100%': { transform: 'scale(1.8)', opacity: '0' },
+                        },
+                        marquee: {
+                            '0%': { transform: 'translateX(0%)' },
+                            '100%': { transform: 'translateX(-50%)' },
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        :root {
+            --cursor-x: 50vw;
+            --cursor-y: 50vh;
+        }
+
+        body {
+            background-color: #050505;
+            color: #ffffff;
+            overflow-x: hidden;
+            cursor: none; /* Hide default cursor */
+        }
+
+        /* Global Noise Texture */
+        .noise-bg {
+            position: fixed;
+            top: 0; left: 0; width: 100vw; height: 100vh;
+            pointer-events: none;
+            z-index: 9999;
+            opacity: 0.04;
+            background: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)'/%3E%3C/svg%3E");
+        }
+
+        /* Custom Cursor */
+        .cursor-dot {
+            position: fixed;
+            top: 0; left: 0;
+            width: 12px; height: 12px;
+            background-color: #fff;
+            border-radius: 50%;
+            pointer-events: none;
+            z-index: 10000;
+            mix-blend-mode: difference;
+            transform: translate(-50%, -50%);
+            transition: width 0.3s, height 0.3s;
+        }
+
+        .cursor-ring {
+            position: fixed;
+            top: 0; left: 0;
+            width: 40px; height: 40px;
+            border: 1px solid rgba(255, 255, 255, 0.4);
+            border-radius: 50%;
+            pointer-events: none;
+            z-index: 9999;
+            transform: translate(-50%, -50%);
+            transition: border-color 0.3s;
+        }
+
+        /* Hover states for cursor */
+        body.hovering .cursor-dot { width: 60px; height: 60px; background-color: #B026FF; mix-blend-mode: screen; filter: blur(10px); }
+        body.hovering .cursor-ring { border-color: transparent; }
+
+        /* Flashlight Halo Effect */
+        .flashlight {
+            position: fixed;
+            top: 0; left: 0; right: 0; bottom: 0;
+            pointer-events: none;
+            z-index: 1;
+            background: radial-gradient(circle 600px at var(--cursor-x) var(--cursor-y), rgba(176, 38, 255, 0.08), transparent 80%);
+            mix-blend-mode: screen;
+        }
+
+        /* Advanced Glassmorphism */
+        .glass-panel {
+            background: var(--brand-glass);
+            backdrop-filter: blur(24px);
+            -webkit-backdrop-filter: blur(24px);
+            border: 1px solid var(--brand-glassBorder);
+            box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.3);
+        }
+
+        /* Vertical Text Clip Sliding */
+        .clip-wrap {
+            overflow: hidden;
+            position: relative;
+        }
+        .clip-text {
+            transform: translateY(100%);
+            display: inline-block;
+        }
+
+        /* Vertical Container Guide Lines */
+        .guide-lines {
+            position: fixed;
+            inset: 0;
+            max-width: 80rem; /* max-w-7xl */
+            margin: 0 auto;
+            pointer-events: none;
+            z-index: 0;
+            border-left: 1px solid rgba(255,255,255,0.03);
+            border-right: 1px solid rgba(255,255,255,0.03);
+            display: flex;
+            justify-content: space-between;
+        }
+        .guide-lines::after {
+            content: '';
+            width: 1px;
+            height: 100%;
+            background: rgba(255,255,255,0.03);
+        }
+
+        /* Image Parallax Container */
+        .parallax-img {
+            scale: 1.2;
+            transform-origin: center center;
+        }
+
+        /* Text Stroke */
+        .text-stroke {
+            color: transparent;
+            -webkit-text-stroke: 1px rgba(255, 255, 255, 0.2);
+        }
+    </style>
+</head>
+<body class="antialiased selection:bg-brand-neon selection:text-white">
+
+    <!-- Ambient / Global Effects -->
+    <div class="noise-bg"></div>
+    <div class="cursor-dot"></div>
+    <div class="cursor-ring"></div>
+    <div class="flashlight"></div>
+    
+    <!-- Vertical Guidelines -->
+    <div class="guide-lines hidden md:flex"></div>
+
+    <!-- Navbar -->
+    <nav class="fixed w-full top-0 z-50 px-6 py-6 transition-all duration-300" id="navbar">
+        <div class="max-w-7xl mx-auto flex justify-between items-center glass-panel rounded-full px-8 py-4">
+            <div class="font-sync font-bold text-xl tracking-widest text-white hover-trigger">
+                NEXUS<span class="text-brand-neon">.</span>
+            </div>
+            <div class="hidden md:flex gap-8 text-sm font-semibold tracking-wider text-gray-300">
+                <a href="#about" class="hover:text-white hover-trigger transition-colors">THE VIBE</a>
+                <a href="#menu" class="hover:text-white hover-trigger transition-colors">GASTRONOMY</a>
+                <a href="#gallery" class="hover:text-white hover-trigger transition-colors">EXPERIENCE</a>
+            </div>
+            <div>
+                <a href="#reserve" class="relative inline-flex items-center justify-center px-6 py-2.5 font-bold text-sm tracking-widest text-white rounded-full bg-brand-neon/20 border border-brand-neon/50 hover-trigger overflow-hidden group">
+                    <span class="absolute inset-0 w-full h-full -mt-1 rounded-lg opacity-30 bg-gradient-to-b from-transparent via-transparent to-brand-neon"></span>
+                    <span class="relative z-10 flex items-center gap-2">
+                        RESERVE <iconify-icon icon="solar:arrow-right-linear"></iconify-icon>
+                    </span>
+                    <!-- Sonar Pulse -->
+                    <span class="absolute inset-0 rounded-full border border-brand-neon animate-sonar z-0"></span>
+                </a>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Hero Section -->
+    <header class="relative h-screen w-full flex items-center justify-center overflow-hidden z-10">
+        <!-- Background Image with Parallax -->
+        <div class="absolute inset-0 w-full h-full z-0">
+            <div class="absolute inset-0 bg-gradient-to-b from-black/60 via-black/40 to-brand-dark z-10"></div>
+            <img src="https://images.unsplash.com/photo-1574169208507-84376144848b?ixlib=rb-4.0.3&auto=format&fit=crop&w=2000&q=80" 
+                 alt="Nightclub Vibe" 
+                 class="w-full h-full object-cover parallax-img" id="hero-bg">
+        </div>
+
+        <div class="relative z-20 max-w-7xl mx-auto px-6 w-full flex flex-col items-center text-center mt-20">
+            <div class="font-sync tracking-[0.5em] text-brand-neon text-sm md:text-base mb-6 clip-wrap uppercase">
+                <span class="clip-text block">Beyond Dining. Beyond Nightlife.</span>
+            </div>
+            
+            <h1 class="text-5xl md:text-8xl lg:text-[8rem] font-black font-sync uppercase leading-none tracking-tighter mb-8">
+                <div class="clip-wrap"><span class="clip-text block">AWAKEN</span></div>
+                <div class="clip-wrap"><span class="clip-text block text-stroke">THE NIGHT</span></div>
+            </h1>
+
+            <div class="clip-wrap mt-4 max-w-2xl">
+                <p class="clip-text text-gray-400 text-lg md:text-xl font-light leading-relaxed">
+                    米其林跨界味蕾衝擊 × 世界級百大 DJ 聲頻震盪。<br>
+                    在 NEXUS，我們解構傳統餐酒，為你重塑極致的感官狂歡。
+                </p>
+            </div>
+
+            <div class="clip-wrap mt-12">
+                <a href="#reserve" class="clip-text relative inline-flex items-center gap-4 px-10 py-5 bg-white text-black font-bold rounded-full hover-trigger group overflow-hidden">
+                    <span class="absolute inset-0 bg-brand-neon translate-y-[100%] group-hover:translate-y-0 transition-transform duration-500 ease-in-out"></span>
+                    <span class="relative z-10 group-hover:text-white transition-colors duration-500">解鎖你的夜幕</span>
+                    <iconify-icon icon="solar:arrow-right-up-linear" class="relative z-10 text-xl group-hover:text-white transition-colors duration-500"></iconify-icon>
+                </a>
+            </div>
+        </div>
+
+        <!-- Scroll Indicator -->
+        <div class="absolute bottom-10 left-1/2 -translate-x-1/2 z-20 flex flex-col items-center gap-2 opacity-50">
+            <span class="text-[10px] tracking-[0.2em] font-sync uppercase">Scroll</span>
+            <div class="w-[1px] h-12 bg-white/30 overflow-hidden">
+                <div class="w-full h-full bg-white origin-top animate-[ping_2s_ease-in-out_infinite]"></div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Infinite Marquee -->
+    <section class="py-12 border-y border-white/10 bg-brand-dark overflow-hidden flex whitespace-nowrap relative z-10">
+        <div class="absolute left-0 top-0 w-32 h-full bg-gradient-to-r from-brand-dark to-transparent z-10"></div>
+        <div class="absolute right-0 top-0 w-32 h-full bg-gradient-to-l from-brand-dark to-transparent z-10"></div>
+        
+        <div class="flex animate-marquee items-center gap-12 font-sync text-4xl md:text-6xl font-bold uppercase tracking-wider text-stroke">
+            <span>SENSORY GASTRONOMY</span>
+            <iconify-icon icon="solar:star-fall-minimalistic-bold" class="text-brand-neon text-3xl"></iconify-icon>
+            <span>IMMERSIVE NIGHTLIFE</span>
+            <iconify-icon icon="solar:star-fall-minimalistic-bold" class="text-brand-neon text-3xl"></iconify-icon>
+            <span>BESPOKE MIXOLOGY</span>
+            <iconify-icon icon="solar:star-fall-minimalistic-bold" class="text-brand-neon text-3xl"></iconify-icon>
+            <!-- Duplicate for infinite loop -->
+            <span>SENSORY GASTRONOMY</span>
+            <iconify-icon icon="solar:star-fall-minimalistic-bold" class="text-brand-neon text-3xl"></iconify-icon>
+            <span>IMMERSIVE NIGHTLIFE</span>
+            <iconify-icon icon="solar:star-fall-minimalistic-bold" class="text-brand-neon text-3xl"></iconify-icon>
+            <span>BESPOKE MIXOLOGY</span>
+            <iconify-icon icon="solar:star-fall-minimalistic-bold" class="text-brand-neon text-3xl"></iconify-icon>
+        </div>
+    </section>
+
+    <!-- Core Values Section (With Anime.js SVG Animation) -->
+    <section id="about" class="relative py-32 z-10">
+        <!-- Abstract SVG Background for Anime.js -->
+        <svg class="absolute inset-0 w-full h-full pointer-events-none opacity-20" preserveAspectRatio="none">
+            <path id="neon-path" d="M0,500 C300,200 600,800 1000,500 S1500,200 1920,500" fill="none" stroke="#B026FF" stroke-width="2" stroke-dasharray="10 20"/>
+            <path id="neon-path-2" d="M0,800 C400,900 800,100 1200,600 S1600,900 1920,400" fill="none" stroke="#00F0FF" stroke-width="1" stroke-dasharray="5 15"/>
+        </svg>
+
+        <div class="max-w-7xl mx-auto px-6 relative">
+            <div class="flex flex-col md:flex-row justify-between items-end mb-20">
+                <div>
+                    <div class="flex items-center gap-4 mb-4">
+                        <span class="w-12 h-[1px] bg-brand-neon"></span>
+                        <span class="font-sync tracking-[0.3em] text-xs uppercase text-brand-neon">The Philosophy</span>
+                    </div>
+                    <h2 class="text-4xl md:text-6xl font-bold">重新定義<br>夜的<span class="text-transparent bg-clip-text bg-gradient-to-r from-brand-neon to-brand-cyan">維度</span></h2>
+                </div>
+                <p class="text-gray-400 max-w-sm mt-6 md:mt-0 font-light">
+                    融合頂級餐飲與沉浸式派對體驗，三個核心支柱構建出專屬於 NEXUS 的極致感官宇宙。
+                </p>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-8 relative">
+                <!-- Value 01 -->
+                <div class="glass-panel rounded-3xl p-8 hover-trigger group hover:-translate-y-2 transition-transform duration-500 value-card opacity-0">
+                    <div class="flex justify-between items-start mb-12">
+                        <span class="font-sync text-5xl font-bold text-white/10 group-hover:text-brand-neon/30 transition-colors">01</span>
+                        <div class="w-12 h-12 rounded-full bg-white/5 flex items-center justify-center group-hover:bg-brand-neon/20 transition-colors">
+                            <iconify-icon icon="solar:chef-hat-broken" class="text-2xl text-white group-hover:text-brand-neon"></iconify-icon>
+                        </div>
+                    </div>
+                    <h3 class="text-2xl font-bold mb-4">舌尖煉金術<br><span class="text-sm text-gray-400 font-sync tracking-widest uppercase">Culinary Alchemy</span></h3>
+                    <p class="text-gray-400 text-sm leading-relaxed">
+                        米其林級星級主廚跨界演繹。打破傳統味覺框架，以無國界 Fusion Tapas 激發你的味蕾高潮。每一口都是藝術品。
+                    </p>
+                    <div class="mt-8 rounded-2xl overflow-hidden h-48">
+                        <img src="https://images.unsplash.com/photo-1559339352-11d035aa65de?ixlib=rb-4.0.3&auto=format&fit=crop&w=800&q=80" alt="Food" class="w-full h-full object-cover group-hover:scale-110 transition-transform duration-700">
+                    </div>
+                </div>
+
+                <!-- Value 02 -->
+                <div class="glass-panel rounded-3xl p-8 hover-trigger group hover:-translate-y-2 transition-transform duration-500 mt-0 md:mt-12 value-card opacity-0">
+                    <div class="flex justify-between items-start mb-12">
+                        <span class="font-sync text-5xl font-bold text-white/10 group-hover:text-brand-cyan/30 transition-colors">02</span>
+                        <div class="w-12 h-12 rounded-full bg-white/5 flex items-center justify-center group-hover:bg-brand-cyan/20 transition-colors">
+                            <iconify-icon icon="solar:glass-water-broken" class="text-2xl text-white group-hover:text-brand-cyan"></iconify-icon>
+                        </div>
+                    </div>
+                    <h3 class="text-2xl font-bold mb-4">幻象調酒<br><span class="text-sm text-gray-400 font-sync tracking-widest uppercase">Liquid Symphony</span></h3>
+                    <p class="text-gray-400 text-sm leading-relaxed">
+                        亞洲冠軍調酒師坐鎮。運用分子技術與頂級基酒解構微醺，帶來視覺與味蕾的雙重震盪，為夜晚注入靈魂。
+                    </p>
+                    <div class="mt-8 rounded-2xl overflow-hidden h-48">
+                        <img src="https://images.unsplash.com/photo-1514362545857-3bc16c4c7d1b?ixlib=rb-4.0.3&auto=format&fit=crop&w=800&q=80" alt="Cocktail" class="w-full h-full object-cover group-hover:scale-110 transition-transform duration-700">
+                    </div>
+                </div>
+
+                <!-- Value 03 -->
+                <div class="glass-panel rounded-3xl p-8 hover-trigger group hover:-translate-y-2 transition-transform duration-500 mt-0 md:mt-24 value-card opacity-0">
+                    <div class="flex justify-between items-start mb-12">
+                        <span class="font-sync text-5xl font-bold text-white/10 group-hover:text-white/30 transition-colors">03</span>
+                        <div class="w-12 h-12 rounded-full bg-white/5 flex items-center justify-center group-hover:bg-white/20 transition-colors">
+                            <iconify-icon icon="solar:turntable-music-note-broken" class="text-2xl text-white"></iconify-icon>
+                        </div>
+                    </div>
+                    <h3 class="text-2xl font-bold mb-4">聲頻沉浸<br><span class="text-sm text-gray-400 font-sync tracking-widest uppercase">Sonic Immersion</span></h3>
+                    <p class="text-gray-400 text-sm leading-relaxed">
+                        全景聲 Funktion-One 頂級音響陣列，百大 DJ 週末駐場。極致的重低音脈衝與雷射視覺，徹底重塑你的派對心跳。
+                    </p>
+                    <div class="mt-8 rounded-2xl overflow-hidden h-48">
+                        <img src="https://images.unsplash.com/photo-1566417713940-fe7c737a9ef2?ixlib=rb-4.0.3&auto=format&fit=crop&w=800&q=80" alt="Club" class="w-full h-full object-cover group-hover:scale-110 transition-transform duration-700 filter grayscale group-hover:grayscale-0">
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Visual / Gallery Section -->
+    <section id="gallery" class="py-32 relative z-10 overflow-hidden">
+        <div class="max-w-7xl mx-auto px-6">
+            <h2 class="text-center font-sync text-3xl md:text-5xl font-bold uppercase mb-20 tracking-widest">
+                Immerse <span class="text-stroke">Yourself</span>
+            </h2>
+            
+            <div class="grid grid-cols-1 md:grid-cols-12 gap-6 h-[800px]">
+                <!-- Item 1 -->
+                <div class="md:col-span-8 rounded-[2rem] overflow-hidden relative group hover-trigger">
+                    <div class="absolute inset-0 bg-black/20 group-hover:bg-transparent transition-colors duration-500 z-10"></div>
+                    <img src="https://images.unsplash.com/photo-1525268771113-32d9e9021a97?ixlib=rb-4.0.3&auto=format&fit=crop&w=1200&q=80" alt="Vibe" class="w-full h-full object-cover parallax-gallery-img">
+                    <div class="absolute bottom-8 left-8 z-20 glass-panel px-6 py-2 rounded-full text-sm font-sync uppercase tracking-widest translate-y-4 opacity-0 group-hover:translate-y-0 group-hover:opacity-100 transition-all duration-500">
+                        The Crowd
+                    </div>
+                </div>
+                <!-- Item 2 -->
+                <div class="md:col-span-4 rounded-[2rem] overflow-hidden relative group hover-trigger">
+                    <img src="https://images.unsplash.com/photo-1605810730434-7631ac76ec81?ixlib=rb-4.0.3&auto=format&fit=crop&w=800&q=80" alt="Neon" class="w-full h-full object-cover parallax-gallery-img">
+                    <div class="absolute bottom-8 left-8 z-20 glass-panel px-6 py-2 rounded-full text-sm font-sync uppercase tracking-widest translate-y-4 opacity-0 group-hover:translate-y-0 group-hover:opacity-100 transition-all duration-500">
+                        Neon Lights
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Partners / Global Brands -->
+    <section class="py-20 border-t border-white/5 relative z-10">
+        <div class="max-w-7xl mx-auto px-6 text-center">
+            <p class="font-sync text-xs tracking-[0.3em] text-gray-500 mb-10 uppercase">Global Partners & Spirits</p>
+            <div class="flex flex-wrap justify-center items-center gap-12 md:gap-24 opacity-60">
+                <iconify-icon icon="simple-icons:moetchandon" class="text-4xl md:text-5xl hover:text-brand-neon hover:scale-110 hover:opacity-100 transition-all cursor-none"></iconify-icon>
+                <iconify-icon icon="simple-icons:redbull" class="text-4xl md:text-5xl hover:text-brand-neon hover:scale-110 hover:opacity-100 transition-all cursor-none"></iconify-icon>
+                <iconify-icon icon="simple-icons:pioneerdj" class="text-4xl md:text-5xl hover:text-brand-neon hover:scale-110 hover:opacity-100 transition-all cursor-none"></iconify-icon>
+                <iconify-icon icon="simple-icons:spotify" class="text-4xl md:text-5xl hover:text-brand-neon hover:scale-110 hover:opacity-100 transition-all cursor-none"></iconify-icon>
+                <iconify-icon icon="simple-icons:applemusic" class="text-4xl md:text-5xl hover:text-brand-neon hover:scale-110 hover:opacity-100 transition-all cursor-none"></iconify-icon>
+            </div>
+        </div>
+    </section>
+
+    <!-- Footer / Final CTA -->
+    <footer id="reserve" class="relative pt-32 pb-10 border-t border-white/10 overflow-hidden z-10 bg-black">
+        <!-- SVG Pulse Background -->
+        <div class="absolute inset-0 flex items-center justify-center opacity-10 pointer-events-none">
+            <div class="w-[800px] h-[800px] rounded-full border border-brand-neon animate-sonar"></div>
+            <div class="w-[600px] h-[600px] rounded-full border border-brand-cyan animate-sonar" style="animation-delay: 1s;"></div>
+        </div>
+
+        <div class="max-w-7xl mx-auto px-6 relative z-10 flex flex-col items-center text-center">
+            <h2 class="text-6xl md:text-8xl font-black font-sync uppercase tracking-tighter mb-6">
+                Ready to <br><span class="text-transparent bg-clip-text bg-gradient-to-r from-brand-neon to-brand-cyan">Dive In?</span>
+            </h2>
+            <p class="text-gray-400 mb-12 text-lg max-w-xl">
+                夜色將至，座位極度限量。立刻預訂你的專屬卡座，準備迎接顛覆認知的週末狂歡。
+            </p>
+            
+            <button class="glass-panel px-12 py-6 rounded-full font-bold text-xl tracking-widest flex items-center gap-4 hover-trigger group overflow-hidden relative">
+                <span class="absolute inset-0 bg-white translate-y-[100%] group-hover:translate-y-0 transition-transform duration-500 ease-out z-0"></span>
+                <span class="relative z-10 group-hover:text-black transition-colors duration-500 flex items-center gap-3">
+                    即刻預訂 <iconify-icon icon="solar:calendar-bold-duotone"></iconify-icon>
+                </span>
+            </button>
+
+            <div class="mt-32 w-full flex flex-col md:flex-row justify-between items-center pt-8 border-t border-white/10 text-sm text-gray-500 font-sync">
+                <p>&copy; 2026 NEXUS BISTRO & CLUB. ALL RIGHTS RESERVED.</p>
+                <div class="flex gap-6 mt-4 md:mt-0">
+                    <a href="#" class="hover:text-white transition-colors hover-trigger">IG</a>
+                    <a href="#" class="hover:text-white transition-colors hover-trigger">FB</a>
+                    <a href="#" class="hover:text-white transition-colors hover-trigger">X</a>
+                </div>
+            </div>
+        </div>
+    </footer>
+
+    <!-- Scripts for Animations -->
+    <script>
+        // Custom Cursor Logic
+        const cursorDot = document.querySelector('.cursor-dot');
+        const cursorRing = document.querySelector('.cursor-ring');
+        const hoverTriggers = document.querySelectorAll('.hover-trigger, a, button');
+
+        // Flashlight coordinate variables
+        let mouseX = window.innerWidth / 2;
+        let mouseY = window.innerHeight / 2;
+
+        window.addEventListener('mousemove', (e) => {
+            mouseX = e.clientX;
+            mouseY = e.clientY;
+            
+            // Update CSS vars for flashlight
+            document.documentElement.style.setProperty('--cursor-x', `${mouseX}px`);
+            document.documentElement.style.setProperty('--cursor-y', `${mouseY}px`);
+
+            // GSAP quick setter for smoother cursor dot
+            gsap.to(cursorDot, {
+                x: mouseX,
+                y: mouseY,
+                duration: 0.1,
+                ease: "power2.out"
+            });
+            
+            // Slower follow for the ring
+            gsap.to(cursorRing, {
+                x: mouseX,
+                y: mouseY,
+                duration: 0.4,
+                ease: "power2.out"
+            });
+        });
+
+        // Hover effect classes
+        hoverTriggers.forEach(trigger => {
+            trigger.addEventListener('mouseenter', () => document.body.classList.add('hovering'));
+            trigger.addEventListener('mouseleave', () => document.body.classList.remove('hovering'));
+        });
+
+        // Register ScrollTrigger
+        gsap.registerPlugin(ScrollTrigger);
+
+        // Initial Load Animations
+        const tl = gsap.timeline();
+        
+        // Navbar reveal
+        tl.from("nav", { y: -100, opacity: 0, duration: 1, ease: "power4.out" })
+        
+        // Text vertical clip reveal
+        .to(".clip-text", {
+            y: "0%",
+            duration: 1.2,
+            stagger: 0.15,
+            ease: "power4.out"
+        }, "-=0.5");
+
+        // Hero Parallax Scroll
+        gsap.to("#hero-bg", {
+            yPercent: 30,
+            ease: "none",
+            scrollTrigger: {
+                trigger: "header",
+                start: "top top",
+                end: "bottom top",
+                scrub: true
+            }
+        });
+
+        // Value Cards Stagger Reveal
+        gsap.to(".value-card", {
+            opacity: 1,
+            y: 0,
+            duration: 1,
+            stagger: 0.2,
+            ease: "power3.out",
+            scrollTrigger: {
+                trigger: "#about",
+                start: "top 70%",
+            }
+        });
+
+        // Gallery Parallax
+        gsap.utils.toArray('.parallax-gallery-img').forEach(img => {
+            gsap.to(img, {
+                yPercent: 15,
+                ease: "none",
+                scrollTrigger: {
+                    trigger: img.parentElement,
+                    start: "top bottom",
+                    end: "bottom top",
+                    scrub: true
+                }
+            });
+        });
+
+        // Navbar Glass Effect on Scroll
+        const navbar = document.getElementById('navbar');
+        window.addEventListener('scroll', () => {
+            if (window.scrollY > 50) {
+                navbar.classList.add('py-2');
+                navbar.classList.remove('py-6');
+            } else {
+                navbar.classList.add('py-6');
+                navbar.classList.remove('py-2');
+            }
+        });
+
+        // Anime.js Abstract SVG Paths Drawing Animation
+        anime({
+            targets: '#neon-path, #neon-path-2',
+            strokeDashoffset: [anime.setDashoffset, 0],
+            easing: 'easeInOutSine',
+            duration: 4000,
+            delay: function(el, i) { return i * 250 },
+            direction: 'alternate',
+            loop: true
+        });
+
+    </script>
+</body>
+</html>
